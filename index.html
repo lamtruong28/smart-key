@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>Sirius FI Smart Key</title>
+    <style>
+      :root {
+        --bg: #0f172a;
+        --card: #1e293b;
+        --border: #334155;
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --primary: #3b82f6;
+        --success: #10b981;
+        --warning: #f59e0b;
+        --danger: #ef4444;
+      }
+      * {
+        box-sizing: border-box;
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        display: flex;
+        justify-content: center;
+        padding: 16px;
+      }
+      .app {
+        width: 100%;
+        max-width: 420px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 16px;
+      }
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .title {
+        font-size: 18px;
+        font-weight: 700;
+      }
+      .badge {
+        font-size: 12px;
+        font-weight: 600;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: rgba(239, 68, 68, 0.15);
+        color: var(--danger);
+      }
+      .badge.online {
+        background: rgba(16, 185, 129, 0.15);
+        color: var(--success);
+      }
+
+      /* Battery Health */
+      .bat-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-top: 6px;
+      }
+      .bat-volt {
+        font-size: 32px;
+        font-weight: 800;
+        letter-spacing: -0.5px;
+      }
+      .bat-status {
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .bar-bg {
+        height: 8px;
+        background: #0f172a;
+        border-radius: 999px;
+        overflow: hidden;
+        margin-top: 10px;
+      }
+      .bar-fill {
+        height: 100%;
+        width: 0%;
+        background: var(--success);
+        transition:
+          width 0.3s,
+          background 0.3s;
+      }
+
+      /* Controls */
+      .acc-state {
+        text-align: center;
+        padding: 10px;
+        border-radius: 10px;
+        background: #0f172a;
+        font-weight: 700;
+        font-size: 14px;
+        margin-bottom: 12px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      button {
+        border: none;
+        border-radius: 12px;
+        padding: 14px 12px;
+        font-size: 15px;
+        font-weight: 700;
+        color: #fff;
+        cursor: pointer;
+        transition:
+          opacity 0.15s,
+          transform 0.08s;
+      }
+      button:active {
+        transform: scale(0.98);
+      }
+      button:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+      .btn-connect {
+        width: 100%;
+        background: var(--primary);
+        margin-top: 12px;
+      }
+      .btn-unlock {
+        background: var(--success);
+      }
+      .btn-lock {
+        background: var(--danger);
+      }
+      .btn-find {
+        grid-column: span 2;
+        background: var(--warning);
+        color: #0f172a;
+      }
+
+      /* Security Settings */
+      .sec-row {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 8px;
+      }
+      input {
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: #0f172a;
+        color: var(--text);
+        font-family: monospace;
+        font-size: 12px;
+      }
+      .btn-small {
+        padding: 10px;
+        font-size: 13px;
+        background: #334155;
+      }
+      .log {
+        font-family: monospace;
+        font-size: 11px;
+        color: var(--muted);
+        background: #0f172a;
+        padding: 10px;
+        border-radius: 10px;
+        max-height: 110px;
+        overflow-y: auto;
+        white-space: pre-wrap;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <!-- Connection Card -->
+      <div class="card">
+        <div class="header">
+          <div class="title">Sirius FI Smart Key</div>
+          <span id="connBadge" class="badge">Chưa kết nối</span>
+        </div>
+        <button id="btnConnect" class="btn-connect">Kết nối Bluetooth</button>
+      </div>
+
+      <!-- Battery Health Card -->
+      <div class="card">
+        <div style="font-size: 12px; color: var(--muted); font-weight: 600">
+          SỨC KHỎE BÌNH ẮC QUY
+        </div>
+        <div class="bat-row">
+          <div id="batVolt" class="bat-volt">--.- V</div>
+          <div id="batStatus" class="bat-status" style="color: var(--muted)">
+            Chờ dữ liệu
+          </div>
+        </div>
+        <div class="bar-bg"><div id="batBar" class="bar-fill"></div></div>
+      </div>
+
+      <!-- Vehicle Control Card -->
+      <div class="card">
+        <div id="accDisplay" class="acc-state">NGUỒN XE (ACC): ĐANG KHÓA</div>
+        <div class="grid">
+          <button id="btnUnlock" class="btn-unlock" disabled>MỞ KHÓA</button>
+          <button id="btnLock" class="btn-lock" disabled>KHÓA XE</button>
+          <button id="btnFind" class="btn-find" disabled>
+            TÌM XE (CÒI + XI-NHAN)
+          </button>
+        </div>
+      </div>
+
+      <!-- Key & Counter Management -->
+      <div class="card">
+        <div style="font-size: 12px; color: var(--muted); font-weight: 600">
+          BẢO MẬT HMAC-SHA256 (32-BYTE HEX)
+        </div>
+        <div class="sec-row">
+          <input
+            id="keyInput"
+            type="text"
+            maxlength="64"
+            placeholder="64 ký tự Hex Secret Key..."
+          />
+          <div class="grid">
+            <button id="btnSaveKey" class="btn-small">Lưu Secret Key</button>
+            <button id="btnResetCnt" class="btn-small">
+              Reset Counter (<span id="cntView">0</span>)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="logBox" class="log">
+        Sẵn sàng. Bấm "Kết nối Bluetooth" để bắt đầu.
+      </div>
+    </div>
+
+    <script>
+      const BLE_UUID = {
+        SERVICE: "4fafc201-1fb5-459e-8fcc-c5c9c331914b",
+        CHALLENGE: "beb5483e-36e1-4688-b7f5-ea07361b26a8",
+        COMMAND: "828917c1-ea55-4d4a-a66e-d204e5679863",
+        TELEMETRY: "9a14f210-3b7c-41e2-9d8a-7f6e5d4c3b2a",
+      };
+
+      // Khóa mặc định khớp với defaultSeed ("SIRIUS_FI_DEV_KEY_2026_INIT_SEED") trong SecurityManager.cpp
+      const DEFAULT_DEV_KEY_HEX = Array.from(
+        new TextEncoder().encode("SIRIUS_FI_DEV_KEY_2026_INIT_SEED"),
+      )
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
+
+      let bleDevice = null;
+      let charChallenge = null;
+      let charCommand = null;
+      let charTelemetry = null;
+      let pendingChallengeResolver = null;
+
+      const $ = (id) => document.getElementById(id);
+
+      function log(msg) {
+        const time = new Date().toLocaleTimeString("vi-VN", { hour12: false });
+        $("logBox").textContent =
+          `[${time}] ${msg}\n` + $("logBox").textContent;
+      }
+
+      function getSecretKeyHex() {
+        return localStorage.getItem("sirius_secret_key") || DEFAULT_DEV_KEY_HEX;
+      }
+
+      function setLocalCounter(val) {
+        localStorage.setItem("sirius_cmd_counter", String(val));
+        if ($("cntView")) $("cntView").textContent = String(val);
+      }
+
+      function getNextCounter() {
+        const next =
+          parseInt(localStorage.getItem("sirius_cmd_counter") || "0", 10) + 1;
+        setLocalCounter(next);
+        return next;
+      }
+
+      function hexToBytes(hex) {
+        const clean = hex.trim();
+        if (clean.length !== 64 || !/^[0-9a-fA-F]+$/.test(clean)) {
+          throw new Error("Secret Key phải đúng 64 ký tự Hex (32 bytes).");
+        }
+        const bytes = new Uint8Array(32);
+        for (let i = 0; i < 32; i++) {
+          bytes[i] = parseInt(clean.substr(i * 2, 2), 16);
+        }
+        return bytes;
+      }
+
+      async function computeHmacHex(secretKeyHex, message) {
+        const keyBytes = hexToBytes(secretKeyHex);
+        const cryptoKey = await crypto.subtle.importKey(
+          "raw",
+          keyBytes,
+          { name: "HMAC", hash: "SHA-256" },
+          false,
+          ["sign"],
+        );
+        const sig = await crypto.subtle.sign(
+          "HMAC",
+          cryptoKey,
+          new TextEncoder().encode(message),
+        );
+        return Array.from(new Uint8Array(sig))
+          .map((b) => b.toString(16).padStart(2, "0"))
+          .join("");
+      }
+
+      function updateBatteryUI(voltage, accOn) {
+        $("batVolt").textContent = `${voltage.toFixed(2)} V`;
+        let statusText = "",
+          color = "var(--success)",
+          pct = 100;
+
+        if (voltage >= 13.4) {
+          statusText = "Đang nổ máy / Sạc tốt";
+          color = "#38bdf8";
+          pct = 100;
+        } else if (voltage >= 12.4) {
+          statusText = "Bình khỏe (Đầy)";
+          color = "var(--success)";
+          pct = 90;
+        } else if (voltage >= 11.9) {
+          statusText = "Bình trung bình";
+          color = "var(--warning)";
+          pct = 55;
+        } else {
+          statusText = "Bình yếu — Cần sạc!";
+          color = "var(--danger)";
+          pct = 20;
+        }
+
+        $("batStatus").textContent = statusText;
+        $("batStatus").style.color = color;
+        $("batBar").style.width = `${pct}%`;
+        $("batBar").style.background = color;
+
+        $("accDisplay").textContent = accOn
+          ? "NGUỒN XE (ACC): ĐANG MỞ (ON)"
+          : "NGUỒN XE (ACC): ĐANG KHÓA (OFF)";
+        $("accDisplay").style.color = accOn ? "var(--success)" : "var(--muted)";
+      }
+
+      function handleTelemetryBuffer(dataView) {
+        try {
+          const raw = new TextDecoder().decode(dataView);
+          const data = JSON.parse(raw);
+
+          if (typeof data.v === "number") {
+            updateBatteryUI(data.v, data.acc === 1);
+          }
+
+          // Tự động đồng bộ Counter theo ESP32 (mốc trần 50 hoặc reset về 0 sau khi Pairing)
+          if (typeof data.cnt === "number") {
+            const localCnt = parseInt(
+              localStorage.getItem("sirius_cmd_counter") || "0",
+              10,
+            );
+            if (data.cnt === 0 || data.cnt > localCnt) {
+              setLocalCounter(data.cnt);
+              log(`Đã đồng bộ Counter với xe: #${data.cnt}`);
+            }
+          }
+        } catch (_) {}
+      }
+
+      function setConnectedUI(connected) {
+        $("connBadge").textContent = connected ? "Đã kết nối" : "Chưa kết nối";
+        $("connBadge").className = connected ? "badge online" : "badge";
+        $("btnConnect").textContent = connected
+          ? "Ngắt kết nối"
+          : "Kết nối Bluetooth";
+        $("btnUnlock").disabled = !connected;
+        $("btnLock").disabled = !connected;
+        $("btnFind").disabled = !connected;
+      }
+
+      async function connectBLE() {
+        if (bleDevice && bleDevice.gatt.connected) {
+          bleDevice.gatt.disconnect();
+          return;
+        }
+        try {
+          log("Đang quét SiriusFI-SmartKey...");
+          bleDevice = await navigator.bluetooth.requestDevice({
+            filters: [{ name: "SiriusFI-SmartKey" }],
+            optionalServices: [BLE_UUID.SERVICE],
+          });
+
+          bleDevice.addEventListener("gattserverdisconnected", () => {
+            setConnectedUI(false);
+            log("Đã ngắt kết nối Bluetooth.");
+          });
+
+          const server = await bleDevice.gatt.connect();
+          const service = await server.getPrimaryService(BLE_UUID.SERVICE);
+
+          charChallenge = await service.getCharacteristic(BLE_UUID.CHALLENGE);
+          charCommand = await service.getCharacteristic(BLE_UUID.COMMAND);
+          charTelemetry = await service.getCharacteristic(BLE_UUID.TELEMETRY);
+
+          await charChallenge.startNotifications();
+          charChallenge.addEventListener("characteristicvaluechanged", (e) => {
+            const val = new TextDecoder().decode(e.target.value).trim();
+            if (val.startsWith("PAIR_KEY:")) {
+              const newKey = val.replace("PAIR_KEY:", "").trim();
+              localStorage.setItem("sirius_secret_key", newKey);
+              setLocalCounter(0);
+              $("keyInput").value = newKey;
+              log("Đã tự động nhận & lưu Secret Key mới từ chế độ Pairing!");
+              return;
+            }
+            if (pendingChallengeResolver) {
+              const resolve = pendingChallengeResolver;
+              pendingChallengeResolver = null;
+              resolve(val);
+            }
+          });
+
+          await charTelemetry.startNotifications();
+          charTelemetry.addEventListener("characteristicvaluechanged", (e) => {
+            handleTelemetryBuffer(e.target.value);
+          });
+
+          // Đọc ngay gói Telemetry khởi tạo để đồng bộ Counter tức thì không cần chờ nhịp notify
+          const initialTelemetry = await charTelemetry.readValue();
+          handleTelemetryBuffer(initialTelemetry);
+
+          setConnectedUI(true);
+          log("Kết nối thành công! Đã đồng bộ bảo mật & Telemetry.");
+        } catch (err) {
+          log("Lỗi kết nối: " + err.message);
+        }
+      }
+
+      function requestNonce() {
+        return new Promise(async (resolve, reject) => {
+          const timer = setTimeout(() => {
+            pendingChallengeResolver = null;
+            reject(new Error("Hết thời gian chờ Nonce từ ESP32"));
+          }, 2500);
+
+          pendingChallengeResolver = (nonce) => {
+            clearTimeout(timer);
+            resolve(nonce);
+          };
+
+          await charCommand.writeValue(
+            new TextEncoder().encode("REQ_CHALLENGE"),
+          );
+        });
+      }
+
+      async function sendSecureCommand(cmd) {
+        if (!charCommand) return;
+        try {
+          const nonce = await requestNonce();
+          const counter = getNextCounter();
+          const payloadToSign = `${nonce}:${cmd}:${counter}`;
+          const hmacHex = await computeHmacHex(
+            getSecretKeyHex(),
+            payloadToSign,
+          );
+          const packet = `${cmd}|${counter}|${hmacHex}`;
+
+          await charCommand.writeValue(new TextEncoder().encode(packet));
+          log(`Đã gửi lệnh ${cmd} (Counter #${counter})`);
+        } catch (err) {
+          log(`Lỗi gửi lệnh ${cmd}: ${err.message}`);
+        }
+      }
+
+      // Khởi tạo giao diện
+      $("keyInput").value = getSecretKeyHex();
+      if ($("cntView")) {
+        $("cntView").textContent =
+          localStorage.getItem("sirius_cmd_counter") || "0";
+      }
+
+      $("btnConnect").onclick = connectBLE;
+      $("btnUnlock").onclick = () => sendSecureCommand("UNLOCK");
+      $("btnLock").onclick = () => sendSecureCommand("LOCK");
+      $("btnFind").onclick = () => sendSecureCommand("FIND");
+
+      $("btnSaveKey").onclick = () => {
+        try {
+          hexToBytes($("keyInput").value);
+          localStorage.setItem(
+            "sirius_secret_key",
+            $("keyInput").value.trim().toLowerCase(),
+          );
+          log("Đã lưu Secret Key thủ công.");
+        } catch (e) {
+          log(e.message);
+        }
+      };
+    </script>
+  </body>
+</html>

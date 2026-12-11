@@ -1,0 +1,8 @@
+{
+  "name": "My Smart Key",
+  "short_name": "Smart Key",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2196f3"
+}
